@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { Menu, Moon, Sun, X } from 'lucide-react';
@@ -29,6 +29,21 @@ const HACKER_THEME_DENIED = [
 
 type Theme = 'dark' | 'light';
 
+const NAV_ITEMS = [
+  { href: '/', label: 'HOME', mobileLabel: 'HOME' },
+  { href: '/talks', label: 'TALKS', mobileLabel: 'TALKS' },
+  { href: '/oss', label: 'OPEN SOURCE', mobileLabel: 'OSS' },
+  { href: '/about', label: 'ABOUT', mobileLabel: 'ABOUT' },
+  { href: '/uses', label: 'USES', mobileLabel: 'USES' },
+];
+
+// Current section for the nav. Articles (/post/...) belong to HOME, where they are listed.
+function isActivePath(pathname: string | null, href: string): boolean {
+  const path = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (href === '/') return path === '/' || path.startsWith('/post');
+  return path === href || path.startsWith(`${href}/`);
+}
+
 // Hacker Mode is remembered for the browser session (cleared when the tab/browser closes).
 const HACKER_SESSION_KEY = 'hackerMode';
 const rememberHackerMode = (on: boolean) => {
@@ -51,6 +66,8 @@ export default function CommandInterface() {
   const inputRef = useRef<HTMLInputElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
+  const navLinksRef = useRef<HTMLDivElement>(null);
+  const navIndicatorRef = useRef<HTMLSpanElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -334,6 +351,35 @@ export default function CommandInterface() {
     };
   }, [isMobileMenuOpen]);
 
+  // Desktop nav: one amber bar that slides under the current page's link.
+  // Positioned by measuring the DOM (no React state); the first placement skips the transition.
+  useLayoutEffect(() => {
+    const container = navLinksRef.current;
+    const bar = navIndicatorRef.current;
+    if (!container || !bar) return;
+
+    const place = () => {
+      const active = container.querySelector<HTMLElement>('a[aria-current="page"]');
+      if (!active || container.offsetParent === null) {
+        bar.style.opacity = '0';
+        return;
+      }
+      bar.style.width = `${active.offsetWidth}px`;
+      bar.style.transform = `translateX(${active.offsetLeft}px)`;
+      bar.style.opacity = '1';
+      if (!bar.classList.contains('nav-indicator--ready')) {
+        // Enable sliding only after the first placement, on the next frame
+        requestAnimationFrame(() => bar.classList.add('nav-indicator--ready'));
+      }
+    };
+
+    place();
+    // Re-measure when widths change (web font loading, window resize, desktop nav becoming visible)
+    const observer = new ResizeObserver(place);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [pathname]);
+
   // Close mobile menu on route change (adjust state during render instead of in an effect)
   const [menuPathname, setMenuPathname] = useState(pathname);
   if (menuPathname !== pathname) {
@@ -351,22 +397,29 @@ export default function CommandInterface() {
         {/* Desktop Navigation */}
         <div className="hidden lg:flex justify-between items-center gap-6">
           <BrandLogo />
-          <div className="flex justify-center gap-6 flex-1">
-            <Link href="/" className="dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-sm hover:underline underline-offset-4 decoration-2 decoration-gray-800 dark:decoration-terminal-accent">
-              HOME
-            </Link>
-            <Link href="/talks" className="dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-sm hover:underline underline-offset-4 decoration-2 decoration-gray-800 dark:decoration-terminal-accent">
-              TALKS
-            </Link>
-            <Link href="/oss" className="dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-sm hover:underline underline-offset-4 decoration-2 decoration-gray-800 dark:decoration-terminal-accent">
-              OPEN SOURCE
-            </Link>
-            <Link href="/about" className="dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-sm hover:underline underline-offset-4 decoration-2 decoration-gray-800 dark:decoration-terminal-accent">
-              ABOUT
-            </Link>
-            <Link href="/uses" className="dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-sm hover:underline underline-offset-4 decoration-2 decoration-gray-800 dark:decoration-terminal-accent">
-              USES
-            </Link>
+          <div ref={navLinksRef} className="relative flex justify-center gap-6 flex-1">
+            {/* Sliding current-page indicator */}
+            <span ref={navIndicatorRef} className="nav-indicator" aria-hidden="true" />
+            {NAV_ITEMS.map(({ href, label }) => {
+              const active = isActivePath(pathname, href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`nav-link relative font-mono text-sm transition-all duration-200 ${
+                    active
+                      ? 'text-terminal-accent font-semibold'
+                      : 'dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent hover:underline underline-offset-4 decoration-2 decoration-gray-800 dark:decoration-terminal-accent'
+                  }`}
+                >
+                  {active && (
+                    <span aria-hidden="true" className="absolute right-full mr-1.5 text-terminal-accent">❯</span>
+                  )}
+                  {label}
+                </Link>
+              );
+            })}
           </div>
           <div className="flex items-center space-x-2">
             <button
@@ -454,41 +507,27 @@ export default function CommandInterface() {
                   </button>
                 </div>
                 <nav className="space-y-6">
-                  <Link
-                    href="/"
-                    className="block dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-lg py-2 border-b border-terminal-border/30"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    HOME
-                  </Link>
-                  <Link
-                    href="/talks"
-                    className="block dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-lg py-2 border-b border-terminal-border/30"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    TALKS
-                  </Link>
-                  <Link
-                    href="/oss"
-                    className="block dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-lg py-2 border-b border-terminal-border/30"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    OSS
-                  </Link>
-                  <Link
-                    href="/about"
-                    className="block dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-lg py-2 border-b border-terminal-border/30"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    ABOUT
-                  </Link>
-                  <Link
-                    href="/uses"
-                    className="block dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent transition-all duration-200 font-mono text-lg py-2"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    USES
-                  </Link>
+                  {NAV_ITEMS.map(({ href, mobileLabel }, index) => {
+                    const active = isActivePath(pathname, href);
+                    return (
+                      <Link
+                        key={href}
+                        href={href}
+                        aria-current={active ? 'page' : undefined}
+                        className={`block font-mono text-lg py-2 transition-all duration-200 ${
+                          index < NAV_ITEMS.length - 1 ? 'border-b border-terminal-border/30' : ''
+                        } ${
+                          active
+                            ? 'text-terminal-accent font-semibold'
+                            : 'dark:text-terminal-text hover:text-gray-600 dark:hover:text-terminal-accent'
+                        }`}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        {active && <span aria-hidden="true" className="mr-2">❯</span>}
+                        {mobileLabel}
+                      </Link>
+                    );
+                  })}
                 </nav>
               </div>
             </div>

@@ -376,6 +376,30 @@ a.linkedin { color: #0e76a8; }
 }
 
 /* ------------------------------------------------------------------ */
+/* Navigation: current page                                            */
+/* ------------------------------------------------------------------ */
+/* One bar for the whole desktop nav; JS sets its width/offset under the current link */
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  width: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: #ffb347;
+  box-shadow: 0 0 8px rgba(255, 179, 71, 0.7);
+  opacity: 0;
+  pointer-events: none;
+}
+/* added after the first placement, so the bar slides between pages but not on load */
+.nav-indicator--ready {
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), width 0.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-indicator--ready { transition: none; }
+}
+
+/* ------------------------------------------------------------------ */
 /* Homepage: git log graph                                             */
 /* ------------------------------------------------------------------ */
 .git-log,
