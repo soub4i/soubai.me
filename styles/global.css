@@ -30,6 +30,13 @@ body {
   background-color: var(--terminal-bg);
   color: var(--terminal-text);
   transition: background-color 0.3s ease, color 0.3s ease;
+  /* Space reserved for the fixed Hacker Mode terminal (0 when it is closed) */
+  padding-bottom: var(--terminal-offset, 0px);
+}
+
+/* Scroll rider (back-to-top): its rail ends above the Hacker Mode terminal when it is open */
+.scroll-rider {
+  bottom: calc(var(--terminal-offset, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Terminal cursor animation */
@@ -190,4 +197,337 @@ a.linkedin { color: #0e76a8; }
 .command-input::placeholder {
   color: var(--terminal-text);
   opacity: 0.6;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scroll reveal (generic): fade + rise                                */
+/* ------------------------------------------------------------------ */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease var(--reveal-delay, 0ms), transform 0.6s ease var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Talks: broadcast timeline                                           */
+/* ------------------------------------------------------------------ */
+.talk-timeline {
+  --spine-x: 0.75rem;
+}
+@media (min-width: 768px) {
+  .talk-timeline { --spine-x: 1.75rem; }
+}
+/* the signal spine */
+.talk-timeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--spine-x);
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 179, 71, 0.45) 4%, rgba(255, 179, 71, 0.45) 96%, transparent);
+}
+/* a pulse travelling down the spine */
+.talk-timeline::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--spine-x) - 1px);
+  top: 0;
+  width: 3px;
+  height: 140px;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, transparent, #ffb347, transparent);
+  box-shadow: 0 0 12px rgba(255, 179, 71, 0.8);
+  animation: signal-travel 7s linear infinite;
+  pointer-events: none;
+}
+@keyframes signal-travel {
+  from { top: -140px; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  to { top: 100%; opacity: 0; }
+}
+
+/* timeline node */
+.talk-node {
+  position: absolute;
+  left: calc(var(--spine-x) - 7px);
+  top: 2.25rem;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: var(--terminal-bg);
+  border: 2px solid #ffb347;
+  box-shadow: 0 0 10px rgba(255, 179, 71, 0.6);
+  z-index: 1;
+}
+
+/* CRT "power on" when a talk scrolls into view */
+.crt-reveal .talk-card {
+  opacity: 0;
+}
+.crt-reveal.is-visible .talk-card {
+  animation: crt-on 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--reveal-delay, 0ms) backwards;
+  opacity: 1;
+}
+@keyframes crt-on {
+  0% { opacity: 0; transform: scale(0.6, 0.01); filter: brightness(4); }
+  35% { opacity: 1; transform: scale(1, 0.01); filter: brightness(4); }
+  65% { transform: scale(1, 1.03); filter: brightness(1.6) contrast(1.2); }
+  80% { transform: scale(1, 0.99); filter: brightness(1.15); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+/* thumbnail: amber-tinted at rest, full colour + glitch on hover */
+.talk-thumb-img {
+  filter: grayscale(0.55) sepia(0.35) brightness(0.85);
+  transition: filter 0.4s ease, transform 0.6s ease;
+}
+.talk-card:hover .talk-thumb-img {
+  filter: none;
+  transform: scale(1.04);
+  animation: thumb-glitch 0.5s steps(2, end) 1;
+}
+@keyframes thumb-glitch {
+  0% { transform: scale(1.04) translate(0); filter: none; }
+  20% { transform: scale(1.04) translate(-4px, 1px); filter: hue-rotate(50deg) saturate(1.8); }
+  40% { transform: scale(1.04) translate(4px, -1px); filter: hue-rotate(-40deg) contrast(1.4); }
+  60% { transform: scale(1.04) translate(-2px, 0); filter: saturate(2); }
+  80% { transform: scale(1.04) translate(1px, 1px); filter: none; }
+  100% { transform: scale(1.04) translate(0); filter: none; }
+}
+.scanlines {
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  transition: opacity 0.4s ease;
+}
+.talk-card:hover .scanlines {
+  opacity: 0.35;
+}
+/* YouTube play mark */
+.talk-play {
+  color: rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.3s ease, transform 0.3s ease, color 0.3s ease;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.6));
+}
+.talk-card:hover .talk-play,
+.talk-thumb:focus-visible .talk-play {
+  opacity: 1;
+  transform: scale(1);
+  color: #ff0000;
+}
+
+/* ------------------------------------------------------------------ */
+/* About: neofetch colour blocks                                       */
+/* ------------------------------------------------------------------ */
+.neofetch-swatch {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.reveal.is-visible .neofetch-swatch {
+  animation: swatch-pop 0.45s ease backwards;
+  animation-delay: calc(0.3s + var(--i, 0) * 45ms);
+}
+.neofetch-swatch:hover {
+  transform: translateY(-3px) scale(1.12);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+  position: relative;
+  z-index: 1;
+}
+@keyframes swatch-pop {
+  0% { transform: scaleY(0); opacity: 0; }
+  70% { transform: scaleY(1.25); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Open source: repo windows                                           */
+/* ------------------------------------------------------------------ */
+.star-cell {
+  color: var(--terminal-border);
+}
+.star-cell--on {
+  color: #ffb347;
+}
+/* meter fills cell by cell when the card scrolls into view */
+.reveal .star-cell--on {
+  opacity: 0;
+}
+.reveal.is-visible .star-cell--on {
+  opacity: 1;
+  transition: opacity 0.15s ease calc(0.35s + var(--i, 0) * 70ms);
+}
+/* the clone command "types" in on hover */
+.repo-clone {
+  width: 0;
+  transition: width 0.7s steps(40, end);
+}
+.repo-card:hover .repo-clone,
+.repo-card:focus-within .repo-clone {
+  width: 100%;
+}
+@media (hover: none) {
+  .repo-clone { width: auto; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Homepage: git log graph                                             */
+/* ------------------------------------------------------------------ */
+.git-log,
+.git-log-tail,
+.git-log-end {
+  --rail-x: 0.75rem;
+}
+@media (min-width: 768px) {
+  .git-log,
+  .git-log-tail,
+  .git-log-end { --rail-x: 1.5rem; }
+}
+.git-log > li { --node-y: 1.75rem; }
+.git-log > li.commit-tag { --node-y: 0.7rem; }
+
+/* every row draws its own rail segment, so the path can light up piece by piece */
+.git-log > li::before,
+.git-log > li::after {
+  content: '';
+  position: absolute;
+  left: var(--rail-x);
+  top: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.git-log > li::before {
+  bottom: 0;
+  background: rgba(255, 179, 71, 0.3);
+}
+.git-log > li::after {
+  height: 0;
+  background: #ffb347;
+  box-shadow: 0 0 8px rgba(255, 179, 71, 0.7);
+  transition: height 0.3s ease;
+}
+.git-log > li:first-child::before,
+.git-log > li:first-child::after {
+  top: var(--node-y);
+}
+/* hover: light the path from the top of the log down to the hovered commit */
+.git-log > li:has(~ li.commit:hover)::after { height: 100%; }
+.git-log > li:first-child:has(~ li.commit:hover)::after { height: calc(100% - var(--node-y)); }
+.git-log > li.commit:hover::after { height: var(--node-y); }
+.git-log > li.commit:first-child:hover::after { height: 0; }
+
+/* commit nodes */
+.commit-node {
+  position: absolute;
+  left: var(--rail-x);
+  top: calc(var(--node-y) - 7px);
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--terminal-bg);
+  border: 2px solid #ffb347;
+  z-index: 1;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+.commit-node--head {
+  background: #ffb347;
+  box-shadow: 0 0 12px rgba(255, 179, 71, 0.7);
+}
+.git-log > li.commit:hover .commit-node {
+  background: #ffb347;
+  box-shadow: 0 0 14px rgba(255, 179, 71, 0.8);
+  transform: translateX(-50%) scale(1.2);
+}
+/* year tag node: a diamond */
+.commit-tag-node {
+  position: absolute;
+  left: var(--rail-x);
+  top: calc(var(--node-y) - 6px);
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--terminal-bg);
+  border: 2px solid #ffb347;
+  z-index: 1;
+}
+
+/* git decoration colours (git's own: HEAD cyan, branches green, tags yellow) */
+.git-head { color: #22d3ee; }
+.git-branch { color: #4ade80; }
+.git-tag { color: #ffb347; }
+[data-theme="light"] .git-head { color: #0e7490; }
+[data-theme="light"] .git-branch { color: #15803d; }
+[data-theme="light"] .git-tag { color: #b45309; }
+
+/* thumbnails: tinted at rest, full colour on hover (HEAD always in colour) */
+.commit-thumb {
+  filter: grayscale(0.5) sepia(0.3) brightness(0.9);
+  transition: filter 0.4s ease, transform 0.6s ease;
+}
+.commit-thumb--head,
+.commit-card:hover .commit-thumb {
+  filter: none;
+}
+.commit-card:hover .commit-thumb {
+  transform: scale(1.04);
+}
+
+/* the log continues (dashed) where more commits load */
+.git-log-tail,
+.git-log-end {
+  position: relative;
+}
+.git-log-tail::before {
+  content: '';
+  position: absolute;
+  left: var(--rail-x);
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  border-left: 2px dashed rgba(255, 179, 71, 0.35);
+}
+.git-log-end::before {
+  content: '';
+  position: absolute;
+  left: var(--rail-x);
+  top: 0;
+  height: 1rem;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(255, 179, 71, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .git-log > li::after,
+  .commit-node,
+  .commit-thumb {
+    transition: none;
+  }
+  .reveal .star-cell--on,
+  .repo-clone {
+    opacity: 1;
+    width: auto;
+    transition: none;
+  }
+  .reveal,
+  .crt-reveal .talk-card,
+  .crt-reveal.is-visible .talk-card,
+  .reveal.is-visible .neofetch-swatch {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+    transition: none;
+  }
+  .talk-timeline::after,
+  .talk-card:hover .talk-thumb-img {
+    animation: none;
+  }
 }

@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
 import { getProjects } from 'utils/oss'
+import { siGithub } from 'simple-icons'
+import BrandIcon from 'components/BrandIcon'
+import PageContainer from 'components/PageContainer'
+import RepoCard, { type Repo } from 'components/RepoCard'
 
 // Mock GitHub data - in production, this would come from GitHub API
 const mockRepoData: Record<string, { description: string; stars: number; language: string; updated: string }> = {
@@ -79,9 +83,15 @@ export const metadata: Metadata = {
 export default function OSS() {
   const projectData = getProjects() as { owner: string; repos: string[]; slug: string };
   const { owner, repos } = projectData;
+  const projects: Repo[] = (repos || []).map((name) => ({
+    name,
+    url: `https://github.com/${owner}/${name}`,
+    ...(mockRepoData[name] || { description: 'No description available', stars: 0, language: 'Unknown', updated: 'Unknown' }),
+  }));
+  const maxStars = Math.max(0, ...projects.map((p) => p.stars));
 
   return (
-    <div className="max-w-4xl mx-auto px-3 md:px-4 py-6 md:py-8">
+    <PageContainer>
       <div className="bg-terminal-bg-secondary border-2 border-terminal-border shadow-lg p-4 md:p-6 rounded-lg">
         <div className="flex items-center gap-2 mb-6">
           <span className="command-prompt">soubai@terminal:~$</span>
@@ -93,91 +103,58 @@ export default function OSS() {
         </h1>
 
         <div className="mb-6">
-          <p className="terminal-text mb-4">
-            Here are some of my open source projects and contributions on GitHub.
-          </p>
-          <p className="terminal-text/80 text-sm">
-            GitHub: <a href={`https://github.com/${owner}`} className="terminal-accent hover:underline" target="_blank" rel="noopener noreferrer">@{owner}</a>
+          <p className="terminal-text">
+            Here are some of my open source projects and contributions on{' '}
+            <a
+              href={`https://github.com/${owner}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`@${owner} on GitHub`}
+              className="inline-flex items-center gap-1.5 align-bottom rounded-md border border-terminal-accent/30 bg-terminal-bg/60 px-2 py-0.5 font-mono text-sm text-terminal-accent transition-all duration-200 hover:-translate-y-0.5 hover:border-terminal-accent hover:shadow-[0_0_14px_var(--terminal-shadow)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-accent"
+            >
+              <BrandIcon icon={siGithub} className="w-4 h-4" />
+              @{owner}
+            </a>
+            .
           </p>
         </div>
 
-        <div className="space-y-4">
-          {repos && repos.length > 0 ? (
-            repos.map((repo: string, index: number) => {
-              const repoInfo = mockRepoData[repo] || {
-                description: 'No description available',
-                stars: 0,
-                language: 'Unknown',
-                updated: 'Unknown'
-              };
-
-              return (
-                <div key={index} className="border border-terminal-border rounded-lg p-4 md:p-6 hover:bg-terminal-accent/5 transition-colors">
-                  <div className="flex flex-col md:flex-row md:items-start md:justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 md:gap-3 mb-2">
-                        <span className="terminal-accent font-mono text-base md:text-lg">📦</span>
-                        <h3 className="font-bold terminal-text font-mono text-base md:text-lg">
-                          <a
-                            href={`https://github.com/${owner}/${repo}`}
-                            className="terminal-accent hover:underline"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {repo}
-                          </a>
-                        </h3>
-                      </div>
-
-                      <p className="text-xs md:text-sm terminal-text/80 mb-3 leading-relaxed">
-                        {repoInfo.description}
-                      </p>
-
-                      <div className="flex items-center gap-3 md:gap-4 text-xs terminal-text/60 font-mono">
-                        <div className="flex items-center gap-1">
-                          <span>⭐</span>
-                          <span>{repoInfo.stars} stars</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span>💻</span>
-                          <span>{repoInfo.language}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span>📅</span>
-                          <span>Updated {repoInfo.updated}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 ml-4">
-                      <a
-                        href={`https://github.com/${owner}/${repo}`}
-                        className="terminal-accent hover:terminal-text px-4 py-2 rounded border border-terminal-accent/30 hover:border-terminal-accent text-sm font-mono transition-colors"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        View on GitHub
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className="terminal-border border rounded p-4">
-              <p className="terminal-text/60 font-mono text-sm">
-                No projects found. Check back later!
-              </p>
+        {projects.length > 0 ? (
+          <>
+            <div className="mb-4 font-mono text-xs md:text-sm text-terminal-text-secondary">
+              <span className="text-terminal-accent">$</span> gh repo list {owner}
+              <span className="ml-2 opacity-70">({projects.length} repositories)</span>
             </div>
-          )}
-        </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+              {projects.map((repo, index) => (
+                <RepoCard key={repo.name} repo={repo} index={index} maxStars={maxStars} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="terminal-border border rounded p-4">
+            <p className="terminal-text/60 font-mono text-sm">
+              No projects found. Check back later!
+            </p>
+          </div>
+        )}
 
         <div className="mt-8 pt-6 border-t border-terminal-border/30">
           <p className="terminal-text/60 text-sm font-mono text-center">
-            Want to contribute or collaborate? Reach out on GitHub!
+            Want to contribute or collaborate? Reach out on{' '}
+            <a
+              href="https://github.com/soub4i"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 align-middle text-terminal-accent hover:underline underline-offset-4 decoration-terminal-accent transition-colors"
+            >
+              <BrandIcon icon={siGithub} className="w-4 h-4" />
+              GitHub
+            </a>
+            !
           </p>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Fira_Code, Open_Sans } from 'next/font/google'
 import '../styles/global.css'
 import CommandInterface from '../components/CommandInterface'
+import BackToTop from '../components/BackToTop'
 import SiteConfig from '../site.config'
 
 const site = SiteConfig.siteMetadata
@@ -66,12 +67,15 @@ export default function RootLayout({
           __html: `
             try {
               var theme = localStorage.getItem('theme');
+              // An active Hacker Mode session is dark-only; apply it before paint to avoid a flash
+              if (sessionStorage.getItem('hackerMode') === '1') theme = 'dark';
               if (theme) document.documentElement.setAttribute('data-theme', theme);
             } catch(e) {}
           `
         }} />
         <CommandInterface />
         {children}
+        <BackToTop />
       </body>
     </html>
   )
