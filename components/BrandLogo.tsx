@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 const FINAL_TEXT = 'soubai';
@@ -57,11 +56,12 @@ export default function BrandLogo() {
   };
 
   return (
-    <Link
-      href="/"
+    // A button, not a link: clicking replays the decode animation and stays on the current page
+    <button
+      type="button"
       onClick={replay}
-      aria-label="soubai, home"
-      className="inline-flex items-center font-mono font-bold text-lg tracking-wide select-none rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terminal-accent"
+      aria-label="soubai (replay logo animation)"
+      className="inline-flex items-center font-mono font-bold text-lg tracking-wide select-none rounded cursor-pointer bg-transparent border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terminal-accent"
     >
       <span aria-hidden="true" className="whitespace-pre">
         {text.split('').map((char, i) => (
@@ -85,6 +85,6 @@ export default function BrandLogo() {
       >
         _
       </span>
-    </Link>
+    </button>
   );
 }

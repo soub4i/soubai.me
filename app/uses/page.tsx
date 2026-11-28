@@ -24,6 +24,10 @@ interface UseItem {
   logos: Logo[]
 }
 
+// When this setup was last changed. Update it when the list below changes
+// (it used to print the build date, which changed on every deploy).
+const LAST_UPDATED = '2026-11-28'
+
 const lucide = (Icon: typeof Cloud) => <Icon className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
 
 const sections: { title: string; items: UseItem[] }[] = [
@@ -117,11 +121,15 @@ export default function Uses() {
           {/* Footer (no bottom padding: the card's own padding already closes it) */}
           <div className="text-center pt-8 border-t border-terminal-border/30">
             <p className="terminal-text/60 font-mono text-sm">
-              Last updated: {new Date().toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-              })}
+              Last updated:{' '}
+              <time dateTime={LAST_UPDATED}>
+                {new Date(`${LAST_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                  timeZone: 'UTC',
+                })}
+              </time>
             </p>
             <p className="terminal-text/40 font-mono text-xs mt-2">
               This setup evolves over time. Check back for updates!

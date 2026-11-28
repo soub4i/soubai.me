@@ -26,6 +26,7 @@ This document describes the final state of each area, the files involved, and an
 | --- | --- |
 | `lucide-react` | The single UI icon set (consistent stroke, `currentColor`) |
 | `simple-icons` | Brand logos (YouTube, GitHub, X, languages, tools). CC0 SVG path data; only imported icons are bundled. Requires Node ≥ 22.18; Netlify's `NODE_VERSION = "22"` satisfies this. |
+| `react`, `react-dom` `^19` | Upgraded from `^18`; Next.js 16 deprecates React 18. `@types/react` and `@types/react-dom` upgraded to `^19`. No code changes were needed (no `defaultProps`, `propTypes`, legacy `ReactDOM.render` or argument-less `useRef`). |
 | `eslint` `^9` (dev) | Upgraded from `^8`; required by `eslint-config-next@16`. Resolves the peer conflict, so a plain `npm install` works without `--legacy-peer-deps`. |
 
 ---
@@ -68,11 +69,12 @@ The new reveal, hover and timeline animations respect `prefers-reduced-motion`. 
 ## 2. Navigation and branding
 
 **Behavior**
-- The word **soubai** sits at the far left of the nav (desktop and mobile) and links to `/`.
-- On load it starts as `$!@:;?`, scrambles through glyphs and decodes left to right into `soubai` over about 2.6 s with a blinking cursor, then stays on `soubai`. Clicking the logo replays the animation (and still links to `/`); clicking mid-animation restarts it.
-- The first frame is deterministic (no hydration mismatch); a single `setInterval` is cleared on completion and on unmount; monospace characters prevent layout shift; `prefers-reduced-motion` shows the final word immediately; `aria-label="soubai, home"`.
+- The name **soubai** sits at the far left of the nav (desktop and mobile). It is a button, not a link: clicking it replays the animation and stays on the current page.
+- On load it starts as `$!@:;?`, scrambles through glyphs and decodes left to right into `soubai` over about 2.6 s with a blinking cursor, then stays on `soubai`. Clicking the logo replays the animation; clicking mid-animation restarts it.
+- The first frame is deterministic (no hydration mismatch); a single `setInterval` is cleared on completion and on unmount; monospace characters prevent layout shift; `prefers-reduced-motion` shows the final name immediately; `aria-label="soubai (replay logo animation)"`.
 - Mobile: the hamburger button sits in the right-hand group (the menu slides in from the right), leaving the far left for the brand.
 - The theme toggle and menu buttons use Lucide icons (`Sun`/`Moon`, `Menu`/`X`) with `aria-label`s.
+- **Current page:** the nav marks the page being viewed. On desktop the link turns amber and bold, a `❯` prompt appears before it (positioned outside the text so links do not shift), and a glowing amber bar sits underneath. The bar is a single element that slides from the previous link to the new one on navigation (0.5 s, symmetric ease-in-out so the travel is visible) (it is placed directly on page load, re-measures on resize and font load, and jumps instead of sliding with `prefers-reduced-motion`). In the mobile menu the item turns amber with a `❯` prefix. The link gets `aria-current="page"`. Articles (`/post/...`) mark HOME, where they are listed. Both menus are generated from one `NAV_ITEMS` list.
 - **Mobile menu accessibility:**
   - The menu button exposes `aria-expanded` and `aria-controls="mobile-menu"`.
   - The panel is a `role="dialog"` with `aria-modal="true"` and `aria-label="Site navigation"`.
@@ -88,6 +90,8 @@ The new reveal, hover and timeline animations respect `prefers-reduced-motion`. 
 - [x] Far left of desktop and mobile nav
 - [x] Reduced-motion support
 - [x] Mobile menu: `aria-expanded`, dialog semantics, focus trap, `Esc` to close, focus return
+- [x] Current page indicated in desktop and mobile nav (`aria-current`)
+- [x] Sliding indicator bar on desktop
 
 ---
 
@@ -264,12 +268,14 @@ The text is unchanged; only the presentation changes, as a sequence of shell com
 
 - Same structure and text. Each row shows logos for its items (simple-icons; Lucide fallbacks for Keychron, Logitech, VS Code and AWS, which simple-icons does not ship). Logos are monochrome at rest and take the brand color on hover.
 - The "Last updated / This setup evolves over time. Check back for updates!" footer is kept with top spacing only, so no empty space is left at the bottom of the card.
+- "Last updated" shows a fixed date (`LAST_UPDATED` at the top of `app/uses/page.tsx`, rendered in a `<time>` element) instead of the build date, which changed on every deploy. Update the constant when the setup changes.
 
 **Files**
 `app/uses/page.tsx`
 
 - [x] Data-driven rows with logo chips
 - [x] Footer kept, bottom spacing removed
+- [x] Fixed "Last updated" date
 
 ---
 
@@ -283,6 +289,7 @@ The text is unchanged; only the presentation changes, as a sequence of shell com
 | Two talk thumbnails were blank | Missing `maxresdefault` thumbnails served as a grey placeholder | `TalkThumbImage` fallback chain |
 | Waypoint workshop opened the wrong video | The entry used the web components talk's video ID (`plsrbwBxR74`) | Link and thumbnail now use `c4R_Vz0-QlE` |
 | Talk search results opened a 404 | Results linked to `/talks/<slug>`, which does not exist | Talk results link to `/talks` |
+| `/uses` "Last updated" changed on every deploy | It printed `new Date()` at build time | A fixed `LAST_UPDATED` date |
 | `npm run lint` failed | Next.js 16 removed `next lint`; `eslint-config-next@16` requires ESLint 9 and the flat config | See [Linting](#13-linting) |
 
 - [x] Post pages render
@@ -324,12 +331,14 @@ The text is unchanged; only the presentation changes, as a sequence of shell com
 - [x] `tsc --noEmit` passes
 - [x] `npm run lint` passes with 0 problems
 - [x] `npm install` resolves without `--legacy-peer-deps`
+- [x] React 19: typecheck, lint and build pass; the React 18 deprecation warning is gone; no console errors or hydration warnings on any page
 - [x] `next build` passes (static export). It was run directly rather than through `npm run build`, whose prebuild step regenerates the tracked `public/feed.xml`, `public/search-index.json` and OSS data.
-- [x] Automated headless Chrome checks against the exported site at 1280 px, 820 px and 390 px (70 checks), covering:
-  - **Branding:** the logo animation on load and on click, and its position
+- [x] Automated headless Chrome checks against the exported site at 1280 px, 820 px and 390 px (80 checks), covering:
+  - **Branding:** the logo animation on load and on click, no navigation on click, and its position
   - **Homepage:** the git log structure, unique hashes, uniform thumbnails, the hover path and clickable cards
   - **Back-to-top:** movement on desktop, the fixed corner on mobile, and scroll-to-top
   - **Search panel:** focus on open, theme colors, result links, no premature "no results", `Esc` from the input and from the page
+  - **Current page in nav:** one `aria-current` link per page, HOME on articles, the mobile menu, and the bar placed on load then sliding between links
   - **Mobile menu:** `aria-expanded`, dialog semantics, focus moved inside, Tab / Shift+Tab trap, `Esc` with focus return
   - **Hacker Mode:** the matrix rain, the theme lock and toast, the fixed terminal and reserved space, session restore and the `/` shortcut, and commands
   - **Page width:** equal width on every page
@@ -351,6 +360,4 @@ These are outside the scope of the changes above and are not implemented. Emojis
 | Utility classes with no effect | Classes such as `terminal-accent`, `terminal-text/60` and `border-terminal-border/30` are not real Tailwind utilities (or cannot take an opacity modifier because the color is a CSS variable), so some intended colors, opacities and divider colors do not apply. |
 | `dark:` variants follow the OS | Tailwind's default `darkMode` is `media`, so `dark:` classes ignore the site's theme toggle. |
 | Accent color fixed in Tailwind | `text-terminal-accent` is hard-coded to `#ffb347` instead of `var(--terminal-accent)`, giving low contrast in light mode. |
-| React 18 on Next.js 16 | Next.js 16 deprecates React 18 support (build warning). |
-| Active nav link | The current page is not indicated in the nav. |
 | Reduced motion | The matrix rain and blinking cursors do not respect `prefers-reduced-motion`. |
