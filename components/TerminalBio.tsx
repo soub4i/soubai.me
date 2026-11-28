@@ -3,6 +3,14 @@
 import { useState, useEffect } from 'react';
 import Image from 'components/Image';
 import { getSiteMetaData } from 'utils/helpers';
+import { Folder, Rocket } from 'lucide-react';
+
+const commands = [
+  'whoami',
+  'ls -la ~/projects',
+  'cat ~/bio.txt',
+  'echo "Building the future..."'
+];
 
 export default function TerminalBio() {
   const { author, social } = getSiteMetaData();
@@ -11,12 +19,6 @@ export default function TerminalBio() {
   const [showCursor, setShowCursor] = useState(true);
   const [currentCommand, setCurrentCommand] = useState(0);
 
-  const commands = [
-    'whoami',
-    'ls -la ~/projects',
-    'cat ~/bio.txt',
-    'echo "Building the future..."'
-  ];
 
   const fullText = `${author.summary} Passionate about building software that improves the world.`;
 
@@ -72,9 +74,9 @@ export default function TerminalBio() {
             <div className="font-mono text-sm leading-relaxed min-h-[4rem] mb-4">
               <span className="terminal-text/90 orange-500">
                 {currentCommand === 0 && displayText}
-                {currentCommand === 1 && <span className="text-terminal-accent">📁 Projects: distributed-systems, iot-gateway, cli-tools, web-apps</span>}
+                {currentCommand === 1 && <span className="text-terminal-accent inline-flex items-start gap-2"><Folder className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>Projects: distributed-systems, iot-gateway, cli-tools, web-apps</span></span>}
                 {currentCommand === 2 && fullText}
-                {currentCommand === 3 && <span className="text-terminal-accent">🚀 Always learning, always building...</span>}
+                {currentCommand === 3 && <span className="text-terminal-accent inline-flex items-center gap-2"><Rocket className="w-4 h-4 shrink-0" aria-hidden="true" />Always learning, always building...</span>}
               </span>
               {showCursor && currentIndex >= fullText.length && (
                 <span className="terminal-cursor ml-1 animate-pulse">_</span>

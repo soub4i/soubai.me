@@ -1,4 +1,4 @@
-export default {
+const siteConfig = {
   siteMetadata: {
     title: "Soubai's stories",
     url: "https://soubai.me/",
@@ -24,3 +24,5 @@ export default {
     gaId: "UA-155019850-1",
   },
 };
+
+export default siteConfig;

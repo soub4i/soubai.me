@@ -1,7 +1,7 @@
 import { getPostBySlug } from "utils/posts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Image from "components/Image";
+import ArticleImage from "components/ArticleImage";
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -10,15 +10,18 @@ import { getReadTime } from 'utils/read-time';
 import { extractToc } from 'utils/extract-toc';
 import { slugify } from 'utils/slugify';
 import ArticleTOC from 'components/ArticleTOC';
+import PageContainer from 'components/PageContainer';
+import { ArrowLeft, ArrowRight, Calendar, Clock, Folder, Tags } from 'lucide-react';
 import SiteConfig from '../../../site.config';
 
 const site = SiteConfig.siteMetadata;
 const siteUrl = new URL(site.url);
 
 interface PostPageProps {
-  params: {
+  // Next.js 15+ passes route params as a Promise
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
 interface Frontmatter {
@@ -47,7 +50,8 @@ interface PostData {
   };
 }
 
-export default async function PostPage({ params }: PostPageProps) {
+export default async function PostPage({ params: paramsPromise }: PostPageProps) {
+  const params = await paramsPromise;
   const postData: PostData | undefined = getPostBySlug(params.slug);
 
   if (!postData) {
@@ -59,7 +63,7 @@ export default async function PostPage({ params }: PostPageProps) {
   const readTime = getReadTime(post.content);
 
   return (
-    <div className="max-w-4xl lg:max-w-6xl mx-auto px-3 md:px-4 py-6 md:py-8">
+    <PageContainer>
       <article className="terminal-window p-4 md:p-6">
         <div className="flex items-center gap-2 mb-6">
           <span className="command-prompt">soubai@terminal:~$</span>
@@ -68,18 +72,12 @@ export default async function PostPage({ params }: PostPageProps) {
 
         <header className="mb-8">
           {frontmatter.socialImage && (
-            <Image
-              alt={frontmatter.title}
-              src={`/${frontmatter.socialImage}`}
-              webpSrc={`/${frontmatter.socialImage}?webp`}
-              previewSrc={`/${frontmatter.socialImage}?lqip-colors`}
-              className="w-full rounded mb-6"
-            />
+            <ArticleImage src={`/${frontmatter.socialImage}`} alt={frontmatter.title} eager />
           )}
 
           <div className="flex flex-wrap items-center gap-4 mb-6">
             <div className="flex items-center gap-2">
-              <span className="terminal-accent/80 text-sm">📅</span>
+              <Calendar className="w-4 h-4 shrink-0 text-terminal-accent" aria-hidden="true" />
               <span className="terminal-accent font-medium">{frontmatter.date}</span>
             </div>
 
@@ -87,7 +85,7 @@ export default async function PostPage({ params }: PostPageProps) {
               <>
                 <span className="terminal-text/40">•</span>
                 <div className="flex items-center gap-2">
-                  <span className="terminal-accent/80 text-sm">🏷️</span>
+                  <Folder className="w-4 h-4 shrink-0 text-terminal-accent" aria-hidden="true" />
                   <span className="terminal-accent bg-terminal-accent/10 px-3 py-1 rounded-full text-sm font-medium border border-terminal-accent/30">
                     {frontmatter.category}
                   </span>
@@ -99,7 +97,7 @@ export default async function PostPage({ params }: PostPageProps) {
               <>
                 <span className="terminal-text/40">•</span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="terminal-accent/80 text-sm">🏷️</span>
+                  <Tags className="w-4 h-4 shrink-0 text-terminal-accent" aria-hidden="true" />
                   {frontmatter.tags.map((tag: string, index: number) => (
                     <span
                       key={index}
@@ -112,8 +110,10 @@ export default async function PostPage({ params }: PostPageProps) {
               </>
             )}
             <span className="terminal-text/40">•</span>
-            <span className="terminal-accent/80 text-sm">📖</span>
-            <span className="terminal-accent font-medium">{readTime} min read</span>
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 shrink-0 text-terminal-accent" aria-hidden="true" />
+              <span className="terminal-accent font-medium">{readTime} min read</span>
+            </div>
           </div>
 
           <h1 className="text-3xl font-bold mb-4 terminal-accent font-mono">
@@ -142,6 +142,14 @@ export default async function PostPage({ params }: PostPageProps) {
             </div>
             <ReactMarkdown
               components={{
+                // Post markdown uses paths relative to the site root (e.g. `media/x.png`); resolve them from `/`
+                // so they don't break under /post/<slug>/
+                img: ({ src, alt }) => {
+                  if (!src) return null;
+                  const url = String(src);
+                  const resolved = /^(https?:|data:|\/)/.test(url) ? url : `/${url}`;
+                  return <ArticleImage src={resolved} alt={alt} />;
+                },
                 code({ node, inline, className, children, ...props }: any) {
                   const match = /language-(\w+)/.exec(className || '');
                   return !inline && match ? (
@@ -221,28 +229,31 @@ export default async function PostPage({ params }: PostPageProps) {
             {previousPost && (
               <Link
                 href={`/post/${previousPost.slug}`}
-                className="terminal-accent hover:terminal-text transition-colors font-mono"
+                className="inline-flex items-center gap-2 terminal-accent hover:terminal-text transition-colors font-mono"
               >
-                ← {previousPost.frontmatter.title}
+                <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {previousPost.frontmatter.title}
               </Link>
             )}
 
             {nextPost && (
               <Link
                 href={`/post/${nextPost.slug}`}
-                className="terminal-accent hover:terminal-text transition-colors font-mono ml-auto"
+                className="inline-flex items-center gap-2 terminal-accent hover:terminal-text transition-colors font-mono ml-auto text-right"
               >
-                {nextPost.frontmatter.title} →
+                {nextPost.frontmatter.title}
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </Link>
             )}
           </nav>
         </footer>
       </article>
-    </div>
+    </PageContainer>
   );
 }
 
-export async function generateMetadata({ params }: PostPageProps) {
+export async function generateMetadata({ params: paramsPromise }: PostPageProps) {
+  const params = await paramsPromise;
   const postData: PostData | undefined = getPostBySlug(params.slug);
 
   if (!postData) {
